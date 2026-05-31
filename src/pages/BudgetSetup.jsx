@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { MONTHS, CURRENT_MONTH, CURRENT_YEAR } from "../utils/constants";
 import { S, FontLink } from "../styles/shared.jsx";
 import { monthKey } from "../utils/storage";
@@ -6,25 +6,21 @@ import { monthKey } from "../utils/storage";
 export default function BudgetSetup({ allUserData, targetMonth, targetYear, onSave, onBack, showToast, askConfirm }) {
     const [month, setMonth] = useState(targetMonth ?? CURRENT_MONTH);
     const [year] = useState(targetYear ?? CURRENT_YEAR);
-    const [sources, setSources] = useState([]);
-    const [newSrc, setNewSrc] = useState("");
-    const [newAmt, setNewAmt] = useState("");
-
-    // Synchronize sources state when month selection changes
-    useEffect(() => {
-        const key = monthKey(month, year);
+    const [sources, setSources] = useState(() => {
+        const initialMonth = targetMonth ?? CURRENT_MONTH;
+        const initialYear = targetYear ?? CURRENT_YEAR;
+        const key = monthKey(initialMonth, initialYear);
         const monthData = allUserData?.months?.[key];
         const existingSources = monthData?.budget?.sources;
-        if (existingSources && existingSources.length > 0) {
-            setSources(existingSources);
-        } else {
-            // Default setup values
-            setSources([
+        return (existingSources && existingSources.length > 0)
+            ? existingSources
+            : [
                 { name: "Parents", amount: "" },
                 { name: "Earnings", amount: "" }
-            ]);
-        }
-    }, [month, year, allUserData]);
+            ];
+    });
+    const [newSrc, setNewSrc] = useState("");
+    const [newAmt, setNewAmt] = useState("");
 
     const total = sources.reduce((s, x) => s + (Number(x.amount) || 0), 0);
     const prevKey = monthKey(month === 0 ? 11 : month - 1, month === 0 ? year - 1 : year);
@@ -87,7 +83,20 @@ export default function BudgetSetup({ allUserData, targetMonth, targetYear, onSa
 
                 <div style={{ ...S.card, marginBottom: 16 }}>
                     <label style={S.label}>Select Month</label>
-                    <select value={month} onChange={e => setMonth(Number(e.target.value))} style={S.select}>
+                    <select value={month} onChange={e => {
+                        const newM = Number(e.target.value);
+                        setMonth(newM);
+                        const key = monthKey(newM, year);
+                        const monthData = allUserData?.months?.[key];
+                        const existingSources = monthData?.budget?.sources;
+                        setSources((existingSources && existingSources.length > 0)
+                            ? existingSources
+                            : [
+                                { name: "Parents", amount: "" },
+                                { name: "Earnings", amount: "" }
+                            ]
+                        );
+                    }} style={S.select}>
                         {MONTHS.map((m, i) => <option key={i} value={i}>{m} {year}</option>)}
                     </select>
                 </div>

@@ -12,6 +12,31 @@
   <meta name="apple-mobile-web-app-title" content="SpendSmart" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>SpendSmart</title>
+  <script>
+    window.addEventListener('error', function(e) {
+      var root = document.getElementById('root');
+      if (root) {
+        root.innerHTML = '<div style="padding: 24px; background: #0d0d0f; color: #f87171; font-family: system-ui, -apple-system, sans-serif; border: 2px solid #ef4444; border-radius: 12px; margin: 20px; max-width: 600px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">' +
+          '<h3 style="margin-top:0; color:#ef4444; font-size: 20px; font-weight: 800;">⚠️ Application Startup Error</h3>' +
+          '<p style="margin: 8px 0; color: #e5e7eb;"><strong>Message:</strong> ' + e.message + '</p>' +
+          '<p style="margin: 8px 0; color: #9ca3af; font-size: 13px;"><strong>File:</strong> ' + e.filename + ':' + e.lineno + ':' + e.colno + '</p>' +
+          '<pre style="white-space: pre-wrap; background: #16161a; padding: 12px; border-radius: 8px; color:#d1d5db; font-size: 12px; font-family: monospace; overflow-x: auto; border: 1px solid #27272a; margin-top: 16px;">' + (e.error ? e.error.stack : 'No stack trace available') + '</pre>' +
+          '<button onclick="location.reload()" style="margin-top: 16px; padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; transition: opacity 0.2s;">Reload Page</button>' +
+          '</div>';
+      }
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      var root = document.getElementById('root');
+      if (root) {
+        root.innerHTML = '<div style="padding: 24px; background: #0d0d0f; color: #f87171; font-family: system-ui, -apple-system, sans-serif; border: 2px solid #ef4444; border-radius: 12px; margin: 20px; max-width: 600px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">' +
+          '<h3 style="margin-top:0; color:#ef4444; font-size: 20px; font-weight: 800;">⚠️ Unhandled Promise Rejection</h3>' +
+          '<p style="margin: 8px 0; color: #e5e7eb;"><strong>Reason:</strong> ' + (e.reason ? (e.reason.message || String(e.reason)) : 'Unknown reason') + '</p>' +
+          '<pre style="white-space: pre-wrap; background: #16161a; padding: 12px; border-radius: 8px; color:#d1d5db; font-size: 12px; font-family: monospace; overflow-x: auto; border: 1px solid #27272a; margin-top: 16px;">' + (e.reason && e.reason.stack ? e.reason.stack : 'No stack trace available') + '</pre>' +
+          '<button onclick="location.reload()" style="margin-top: 16px; padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; transition: opacity 0.2s;">Reload Page</button>' +
+          '</div>';
+      }
+    });
+  </script>
 </head>
 
 <body>

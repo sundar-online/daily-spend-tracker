@@ -15,6 +15,7 @@ import CategoryManager from "../components/CategoryManager";
 
 const CustomBar = (props) => {
     const { x, y, width, height, fill, payload, active } = props;
+    if (!payload) return null;
     const value = payload.spent;
     if (value === 0) {
         return <rect x={x} y={y} width={width} height={0} opacity={0} />;
@@ -46,12 +47,15 @@ const CustomBar = (props) => {
 };
 
 const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload?.length) return (
-        <div style={{ pointerEvents: "none", background: "#1a1a20", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "10px 14px", fontFamily: "inherit" }}>
-            {label && <div style={{ color: "rgba(240,236,228,0.4)", fontSize: 11, marginBottom: 4 }}>{label}</div>}
-            <div style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>₹{payload[0].value.toLocaleString()}</div>
-        </div>
-    );
+    if (active && payload?.length) {
+        const val = payload[0].value ?? 0;
+        return (
+            <div style={{ pointerEvents: "none", background: "#1a1a20", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "10px 14px", fontFamily: "inherit" }}>
+                {label && <div style={{ color: "rgba(240,236,228,0.4)", fontSize: 11, marginBottom: 4 }}>{label}</div>}
+                <div style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>₹{val.toLocaleString()}</div>
+            </div>
+        );
+    }
     return null;
 };
 
@@ -72,13 +76,13 @@ export default function Dashboard({
     const [dailyTrendActive, setDailyTrendActive] = useState(false);
     const [dailySpendingActive, setDailySpendingActive] = useState(false);
     const [categoryBreakdownActive, setCategoryBreakdownActive] = useState(false);
-    const [momActive, setMomActive] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [selectedDate, setSelectedDate] = useState(null);
     const [selectedDayLabel, setSelectedDayLabel] = useState(null);
     const [selectedYearMonthKey, setSelectedYearMonthKey] = useState(null);
-    const [selectedYearMonthLabel, setSelectedYearMonthLabel] = useState(null);
     const [lastSelectedMonthKey, setLastSelectedMonthKey] = useState(null);
+    const [viewMonth, setViewMonth] = useState(CURRENT_MONTH);
+    const [viewYear, setViewYear] = useState(CURRENT_YEAR);
 
     useEffect(() => {
         if (selectedYearMonthKey) {
@@ -97,7 +101,6 @@ export default function Dashboard({
             setDailyTrendActive(false);
             setDailySpendingActive(false);
             setCategoryBreakdownActive(false);
-            setMomActive(false);
             setShowProfileMenu(false);
         };
         window.addEventListener("click", handleGlobalClick);
@@ -107,16 +110,14 @@ export default function Dashboard({
     const notes = allUserData?.notes || [];
     const savingsGoals = allUserData?.savingsGoals || [];
 
-    const [viewMonth, setViewMonth] = useState(CURRENT_MONTH);
-    const [viewYear, setViewYear] = useState(CURRENT_YEAR);
-
     const isCurrentMonth = viewMonth === CURRENT_MONTH && viewYear === CURRENT_YEAR;
+
     const isPastMonth = !isCurrentMonth;
 
     const goToPrev = () => {
         setTab("overview"); setFilterCat("All"); setFilterDate("");
         setSelectedDate(null); setSelectedDayLabel(null);
-        setSelectedYearMonthKey(null); setSelectedYearMonthLabel(null);
+        setSelectedYearMonthKey(null);
         if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); }
         else { setViewMonth(m => m - 1); }
     };
@@ -124,7 +125,7 @@ export default function Dashboard({
         if (isCurrentMonth) return;
         setTab("overview"); setFilterCat("All"); setFilterDate("");
         setSelectedDate(null); setSelectedDayLabel(null);
-        setSelectedYearMonthKey(null); setSelectedYearMonthLabel(null);
+        setSelectedYearMonthKey(null);
         if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); }
         else { setViewMonth(m => m + 1); }
     };
@@ -138,7 +139,6 @@ export default function Dashboard({
     const catKeys = Object.keys(cats);
 
     const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
-    const carryForward = budget ? (budget.carryForwardFromPrevMonth || 0) : 0;
     const availableBudget = budget ? (budget.availableBudget || budget.total) : 0;
     const remaining = availableBudget - totalSpent;
     const usedPct = availableBudget > 0 ? Math.min(100, (totalSpent / availableBudget) * 100) : 0;
@@ -300,21 +300,21 @@ export default function Dashboard({
             categorySpends[cat] = (categorySpends[cat] || 0) + exp.amount;
         });
 
-        const activeCategorySpends = Object.entries(categorySpends).filter(([_, amt]) => amt > 0);
+        const activeCategorySpends = Object.entries(categorySpends).filter(([, amt]) => amt > 0);
 
         let highestCategoryText = "None";
         let lowestCategoryText = "None";
 
         if (activeCategorySpends.length > 0) {
-            const maxSpend = Math.max(...activeCategorySpends.map(([_, amt]) => amt));
-            const highestCats = activeCategorySpends.filter(([_, amt]) => amt === maxSpend).map(([cat]) => {
+            const maxSpend = Math.max(...activeCategorySpends.map(([, amt]) => amt));
+            const highestCats = activeCategorySpends.filter(([, amt]) => amt === maxSpend).map(([cat]) => {
                 const icon = cats[cat]?.icon || "📁";
                 return `${icon} ${cat}`;
             });
             highestCategoryText = `${highestCats.join(" & ")} (₹${maxSpend.toLocaleString()})`;
 
-            const minSpend = Math.min(...activeCategorySpends.map(([_, amt]) => amt));
-            const lowestCats = activeCategorySpends.filter(([_, amt]) => amt === minSpend).map(([cat]) => {
+            const minSpend = Math.min(...activeCategorySpends.map(([, amt]) => amt));
+            const lowestCats = activeCategorySpends.filter(([, amt]) => amt === minSpend).map(([cat]) => {
                 const icon = cats[cat]?.icon || "📁";
                 return `${icon} ${cat}`;
             });
@@ -335,7 +335,8 @@ export default function Dashboard({
 
     const CustomYearlyTooltip = ({ active, payload }) => {
         if (active && payload?.length) {
-            const data = payload[0].payload;
+            const data = payload[0]?.payload;
+            if (!data) return null;
             const breakdown = Object.entries(data)
                 .filter(([key, val]) => catKeys.includes(key) && typeof val === "number" && val > 0)
                 .sort((a, b) => b[1] - a[1]);
@@ -356,7 +357,7 @@ export default function Dashboard({
                                             <span>{icon}</span> {cat}
                                         </span>
                                         <span style={{ color, fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>
-                                            ₹{val.toLocaleString()}
+                                            ₹{(val ?? 0).toLocaleString()}
                                         </span>
                                     </div>
                                 );
@@ -370,7 +371,7 @@ export default function Dashboard({
                     <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 6, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, fontSize: 12 }}>
                         <span style={{ color: "rgba(240,236,228,0.5)", fontWeight: 600 }}>Total Spent</span>
                         <span style={{ color: "#fbbf24", fontWeight: 800, fontFamily: "'JetBrains Mono',monospace" }}>
-                            ₹{data.total.toLocaleString()}
+                            ₹{(data.total ?? 0).toLocaleString()}
                         </span>
                     </div>
                 </div>
@@ -405,13 +406,13 @@ export default function Dashboard({
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                         <span style={{ color: "rgba(240,236,228,0.7)" }}>Budget:</span>
                         <span style={{ color: "rgba(240,236,228,0.9)", fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>
-                            ₹{budgetVal.toLocaleString()}
+                            ₹{(budgetVal ?? 0).toLocaleString()}
                         </span>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                         <span style={{ color: "rgba(240,236,228,0.7)" }}>Spent:</span>
                         <span style={{ color: "#f97316", fontWeight: 800, fontFamily: "'JetBrains Mono',monospace" }}>
-                            ₹{spentVal.toLocaleString()}
+                            ₹{(spentVal ?? 0).toLocaleString()}
                         </span>
                     </div>
                 </div>
@@ -827,7 +828,11 @@ export default function Dashboard({
                             {expenses.length > 0 && (() => {
                                 const amounts = expenses.map(e => e.amount);
                                 const byDate = {};
-                                expenses.forEach(e => { byDate[e.date] = (byDate[e.date] || 0) + e.amount; });
+                                expenses.forEach(e => {
+                                    if (e.date && typeof e.date === "string") {
+                                        byDate[e.date] = (byDate[e.date] || 0) + e.amount;
+                                    }
+                                });
                                 const dailyAmounts = Object.values(byDate);
                                 const maxDay = Math.max(...dailyAmounts);
                                 const minDay = Math.min(...dailyAmounts);
@@ -836,9 +841,13 @@ export default function Dashboard({
                                 const minTx = Math.min(...amounts);
                                 const avgTx = amounts.reduce((s, v) => s + v, 0) / amounts.length;
                                 const lineData = Object.entries(byDate).sort((a, b) => a[0].localeCompare(b[0])).map(([date, total]) => {
+                                    if (!date || typeof date !== "string" || date === "undefined") {
+                                        return { day: "Unknown", total };
+                                    }
                                     const d = new Date(date + "T00:00:00");
-                                    const dayName = DAY_NAMES[d.getDay()];
-                                    const dayNum = date.slice(8);
+                                    const dayIdx = d.getDay();
+                                    const dayName = !isNaN(dayIdx) ? (DAY_NAMES[dayIdx] || "") : "";
+                                    const dayNum = date.length >= 10 ? date.slice(8) : date;
                                     return { day: `${dayName} ${dayNum}`, total };
                                 });
 
@@ -906,7 +915,7 @@ export default function Dashboard({
                                     const mData = allUserData.months?.[k];
                                     const mSpent = (mData?.expenses || []).reduce((s, e) => s + e.amount, 0);
                                     return (
-                                        <button key={k} onClick={() => { setViewMonth(m); setViewYear(y); setTab("overview"); setFilterCat("All"); setSelectedDate(null); setSelectedDayLabel(null); setSelectedYearMonthKey(null); setSelectedYearMonthLabel(null); }} style={{ padding: "10px 16px", borderRadius: 12, border: `1px solid ${isActive ? "rgba(249,115,22,0.6)" : "rgba(255,255,255,0.07)"}`, background: isActive ? "rgba(249,115,22,0.15)" : "rgba(255,255,255,0.03)", cursor: "pointer", fontFamily: "inherit", transition: "all .15s", minWidth: 100, textAlign: "center" }}>
+                                        <button key={k} onClick={() => { setViewMonth(m); setViewYear(y); setTab("overview"); setFilterCat("All"); setSelectedDate(null); setSelectedDayLabel(null); setSelectedYearMonthKey(null); }} style={{ padding: "10px 16px", borderRadius: 12, border: `1px solid ${isActive ? "rgba(249,115,22,0.6)" : "rgba(255,255,255,0.07)"}`, background: isActive ? "rgba(249,115,22,0.15)" : "rgba(255,255,255,0.03)", cursor: "pointer", fontFamily: "inherit", transition: "all .15s", minWidth: 100, textAlign: "center" }}>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: isActive ? "#f97316" : isNow ? "rgba(240,236,228,0.7)" : "rgba(240,236,228,0.4)", marginBottom: 2 }}>{MONTHS[m].slice(0, 3)} {ky}</div>
                                             <div style={{ fontSize: 12, fontWeight: 800, color: isActive ? "#fbbf24" : "rgba(240,236,228,0.5)", fontFamily: "'JetBrains Mono',monospace" }}>₹{mSpent.toLocaleString()}</div>
                                             {isNow && !isActive && <div style={{ fontSize: 9, fontWeight: 800, color: "#f97316", marginTop: 2, letterSpacing: .5 }}>CURRENT</div>}
@@ -1236,7 +1245,6 @@ export default function Dashboard({
 
                                                         if (clickedData) {
                                                             setSelectedYearMonthKey(clickedData.key);
-                                                            setSelectedYearMonthLabel(clickedData.monthFull);
                                                         }
                                                     }
                                                 }}
@@ -1306,7 +1314,7 @@ export default function Dashboard({
                                                                 </div>
                                                             )}
                                                             <button 
-                                                                onClick={() => { setSelectedYearMonthKey(null); setSelectedYearMonthLabel(null); }}
+                                                                onClick={() => { setSelectedYearMonthKey(null); }}
                                                                 style={{
                                                                     background: "rgba(255,255,255,0.06)",
                                                                     border: "none",
@@ -1409,30 +1417,38 @@ export default function Dashboard({
                                             const fullDayLabels = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
                                             const byDay = {};
                                             expenses.forEach(exp => {
-                                                const d = new Date(exp.date + "T00:00:00");
-                                                const dayIdx = d.getDay();
-                                                byDay[dayIdx] = (byDay[dayIdx] || 0) + exp.amount;
+                                                if (exp.date && typeof exp.date === "string") {
+                                                    const d = new Date(exp.date + "T00:00:00");
+                                                    const dayIdx = d.getDay();
+                                                    if (!isNaN(dayIdx)) {
+                                                        byDay[dayIdx] = (byDay[dayIdx] || 0) + exp.amount;
+                                                    }
+                                                }
                                             });
                                             const donutData = Object.entries(byDay)
                                                 .filter(([, val]) => val > 0)
-                                                .map(([idx, val], i) => ({
-                                                    label: dayLabels[parseInt(idx)],
-                                                    fullLabel: fullDayLabels[parseInt(idx)],
-                                                    value: val,
-                                                    color: PALETTE[i % PALETTE.length]
-                                                }));
+                                                .map(([idx, val], i) => {
+                                                    const idxNum = parseInt(idx, 10);
+                                                    return {
+                                                        label: !isNaN(idxNum) ? (dayLabels[idxNum] || "Unknown") : "Unknown",
+                                                        fullLabel: !isNaN(idxNum) ? (fullDayLabels[idxNum] || "Unknown") : "Unknown",
+                                                        value: val,
+                                                        color: PALETTE[i % PALETTE.length]
+                                                    };
+                                                });
                                             const dayTotal = donutData.reduce((s, d) => s + d.value, 0);
                                             if (donutData.length === 0) return <p style={{ color: "rgba(240,236,228,0.2)", textAlign: "center", padding: "40px 0" }}>No data yet</p>;
 
                                             const CustomDonutTooltip = ({ active, payload }) => {
                                                 if (active && payload && payload.length) {
-                                                    const data = payload[0].payload;
-                                                    const pct = dayTotal > 0 ? ((data.value / dayTotal) * 100).toFixed(1) : 0;
+                                                    const data = payload[0]?.payload;
+                                                    if (!data) return null;
+                                                    const pct = dayTotal > 0 ? (((data.value ?? 0) / dayTotal) * 100).toFixed(1) : 0;
                                                     return (
                                                         <div style={{ pointerEvents: "none", background: "#1a1a20", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, padding: "10px 14px", fontFamily: "inherit" }}>
                                                             <div style={{ color: "#ffffff", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>{data.fullLabel}</div>
                                                             <div style={{ color: "rgba(240,236,228,0.6)", fontSize: 12 }}>
-                                                                Spent: <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>₹{data.value.toLocaleString()}</span>
+                                                                Spent: <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "'JetBrains Mono',monospace" }}>₹{(data.value ?? 0).toLocaleString()}</span>
                                                             </div>
                                                             <div style={{ color: "rgba(240,236,228,0.45)", fontSize: 11, marginTop: 2 }}>
                                                                 {pct}% of total
@@ -1495,9 +1511,6 @@ export default function Dashboard({
                                                         return { name: `${MONTHS[parseInt(km) - 1].slice(0, 3)} ${ky}`, Spent: spent, Budget: bud };
                                                     })}
                                                     margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
-                                                    onMouseEnter={() => setMomActive(true)}
-                                                    onMouseLeave={() => setMomActive(false)}
-                                                    onClick={(e) => { e.stopPropagation(); setMomActive(true); }}
                                                 >
                                                     <XAxis dataKey="name" tick={{ fill: "rgba(240,236,228,0.4)", fontSize: 11 }} axisLine={false} tickLine={false} />
                                                     <YAxis tick={{ fill: "rgba(240,236,228,0.2)", fontSize: 10 }} axisLine={false} tickLine={false} />
