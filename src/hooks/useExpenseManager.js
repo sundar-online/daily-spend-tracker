@@ -18,7 +18,16 @@ import {
     addSavingsContribution,
     deleteSavingsGoal,
     ensureMonthInitialized,
+    createInvestment,
+    updateInvestment,
+    deleteInvestment,
+    updateAccountBalances,
+    saveMoneyDistribution,
 } from "../utils/firebaseStorage";
+import {
+    addIncomeEntry as fbAddIncomeEntry,
+    deleteIncomeEntry as fbDeleteIncomeEntry,
+} from "../utils/incomeStorage";
 
 /**
  * Custom hook that encapsulates all the app-level state management:
@@ -49,7 +58,7 @@ export function useExpenseManager() {
 
     const askConfirm = useCallback((message, onConfirm, options = {}) => {
         const isDestructive = options.isDestructive ?? (
-            message.toLowerCase().includes("delete") || 
+            message.toLowerCase().includes("delete") ||
             message.toLowerCase().includes("remove")
         );
         setConfirmDialog({
@@ -315,6 +324,77 @@ export function useExpenseManager() {
         }
     }, [user, loadData]);
 
+    const saveInvestmentAction = async (investment) => {
+        try {
+            if (investment.id) {
+                await updateInvestment(user.id, investment.id, investment);
+                showToast("Investment updated successfully!", "success");
+            } else {
+                await createInvestment(user.id, investment);
+                showToast("Investment added successfully!", "success");
+            }
+            await loadData(user.id);
+        } catch (err) {
+            console.error("Failed to save investment:", err);
+            showToast("Failed to save investment. Please try again.", "error");
+        }
+    };
+
+    const removeInvestmentAction = async (invId) => {
+        try {
+            await deleteInvestment(user.id, invId);
+            await loadData(user.id);
+            showToast("Investment deleted.", "success");
+        } catch (err) {
+            console.error("Failed to delete investment:", err);
+            showToast("Failed to delete investment. Please try again.", "error");
+        }
+    };
+
+    const saveAccountBalances = async (balances) => {
+        try {
+            await updateAccountBalances(user.id, balances);
+            await loadData(user.id);
+            showToast("Account balances updated successfully!", "success");
+        } catch (err) {
+            console.error("Failed to update account balances:", err);
+            showToast("Failed to update account balances. Please try again.", "error");
+        }
+    };
+
+    const addIncomeEntryAction = async (entry) => {
+        try {
+            await fbAddIncomeEntry(user.id, entry);
+            await loadData(user.id);
+            showToast('Income entry added!', 'success');
+        } catch (err) {
+            console.error('Failed to add income entry:', err);
+            showToast('Failed to add income entry. Please try again.', 'error');
+        }
+    };
+
+    const deleteIncomeEntryAction = async (entryId) => {
+        try {
+            await fbDeleteIncomeEntry(user.id, entryId);
+            await loadData(user.id);
+            showToast('Income entry deleted.', 'success');
+        } catch (err) {
+            console.error('Failed to delete income entry:', err);
+            showToast('Failed to delete income entry. Please try again.', 'error');
+        }
+    };
+
+    const saveMoneyDistributionAction = async (mKey, distribution) => {
+        try {
+            await saveMoneyDistribution(user.id, mKey, distribution);
+            await loadData(user.id);
+            showToast("Money distribution updated successfully!", "success");
+        } catch (err) {
+            console.error("Failed to save money distribution:", err);
+            showToast("Failed to save money distribution: " + (err.message || JSON.stringify(err)), "error");
+        }
+    };
+
     const currentKey = monthKey(CURRENT_MONTH, CURRENT_YEAR);
     const currentBudget = allUserData?.months?.[currentKey]?.budget || null;
 
@@ -345,5 +425,11 @@ export function useExpenseManager() {
         contributeToGoal,
         removeSavingsGoal,
         ensureMonthInitializedAction,
+        addIncomeEntry: addIncomeEntryAction,
+        deleteIncomeEntry: deleteIncomeEntryAction,
+        saveInvestment: saveInvestmentAction,
+        deleteInvestment: removeInvestmentAction,
+        saveAccountBalances,
+        saveMoneyDistribution: saveMoneyDistributionAction,
     };
 }

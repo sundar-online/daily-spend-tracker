@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebaseClient';
 import { monthKey } from './storage';
+import { incomeCol } from './incomeStorage';
 
 // ─────────────────────────────────────────────────────────────
 // Firestore path helpers
@@ -28,19 +29,28 @@ const recurringCol = (uid)       => collection(db, 'users', uid, 'recurringExpen
 const recurringRef = (uid, id)   => doc(db, 'users', uid, 'recurringExpenses', id);
 const goalsCol     = (uid)       => collection(db, 'users', uid, 'savingsGoals');
 const goalRef      = (uid, id)   => doc(db, 'users', uid, 'savingsGoals', id);
+const accountsRef = (uid)        => doc(db, 'users', uid, 'accounts', 'default');
+const investmentsCol = (uid)     => collection(db, 'users', uid, 'investments');
+const investmentRef = (uid, id)   => doc(db, 'users', uid, 'investments', id);
 
 // ─────────────────────────────────────────────────────────────
 // fetchUserData — mirrors the Supabase version:
 // Returns { months: { "2025-01": { budget, expenses[] } }, customCategories, notes[] }
 // ─────────────────────────────────────────────────────────────
 export async function fetchUserData(userId) {
-    const [budgetsSnap, expensesSnap, notesSnap, catsSnap, recurringSnap, goalsSnap] = await Promise.all([
+    const [
+        budgetsSnap, expensesSnap, notesSnap, catsSnap, recurringSnap, goalsSnap,
+        incomeSnap, investmentsSnap, accountsSnap
+    ] = await Promise.all([
         getDocs(collection(db, 'users', userId, 'budgets')),
         getDocs(query(expensesCol(userId), orderBy('createdAt', 'desc'))),
         getDocs(query(notesCol(userId),    orderBy('createdAt', 'desc'))),
         getDoc(catsRef(userId)),
         getDocs(query(recurringCol(userId), orderBy('createdAt', 'desc'))),
         getDocs(query(goalsCol(userId), orderBy('createdAt', 'desc'))),
+        getDocs(query(incomeCol(userId), orderBy('createdAt', 'desc'))),
+        getDocs(query(investmentsCol(userId), orderBy('createdAt', 'desc'))),
+        getDoc(accountsRef(userId)),
     ]);
 
     const months = {};
@@ -77,6 +87,7 @@ export async function fetchUserData(userId) {
             carryForwardToNextMonth:   Number(b.carryForwardToNextMonth ?? 0),
             carryForwardFromPrevMonth: Number(b.carryForwardFromPrevMonth ?? 0),
             availableBudget:           Number(b.availableBudget ?? (b.total || 0)),
+            moneyDistribution:         b.moneyDistribution || null,
         };
     });
 
@@ -160,7 +171,35 @@ export async function fetchUserData(userId) {
         });
     });
 
-    return { months, customCategories, notes, recurringExpenses, savingsGoals };
+    const incomeEntries = [];
+    incomeSnap.forEach(snap => {
+        const inc = snap.data();
+        incomeEntries.push({
+            id: snap.id,
+            source: inc.source || '',
+            amount: Number(inc.amount || 0),
+            date: inc.date || '',
+            category: inc.category || 'Other',
+            createdAt: inc.createdAt || null,
+        });
+    });
+
+    const investments = [];
+    investmentsSnap.forEach(snap => {
+        const inv = snap.data();
+        investments.push({
+            id: snap.id,
+            name: inv.name || '',
+            amount: Number(inv.amount || 0),
+            date: inv.date || '',
+            type: inv.type || 'Other',
+            createdAt: inv.createdAt || null,
+        });
+    });
+
+    const accounts = accountsSnap.exists() ? accountsSnap.data() : { Slice: 0, Cash: 0, Bank: 0 };
+
+    return { months, customCategories, notes, recurringExpenses, savingsGoals, incomeEntries, investments, accounts };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -530,4 +569,58 @@ export async function ensureMonthInitialized(userId, month, year) {
     
     await recalculateAndPropagate(userId);
     return true;
+}
+
+// ─────────────────────────────────────────────────────────────
+// saveMoneyDistribution — update the moneyDistribution inside monthly budget document
+// ─────────────────────────────────────────────────────────────
+export async function saveMoneyDistribution(userId, monthKey, distribution) {
+    const ref = budgetRef(userId, monthKey);
+    await setDoc(ref, {
+        moneyDistribution: distribution,
+        updatedAt: serverTimestamp(),
+    }, { merge: true });
+}
+
+// ─────────────────────────────────────────────────────────────
+// updateAccountBalances — update the bank, cash, slice balance settings document
+// ─────────────────────────────────────────────────────────────
+export async function updateAccountBalances(userId, balances) {
+    const ref = accountsRef(userId);
+    await setDoc(ref, {
+        Slice: Number(balances.Slice ?? 0),
+        Cash: Number(balances.Cash ?? 0),
+        Bank: Number(balances.Bank ?? 0),
+        updatedAt: serverTimestamp(),
+    }, { merge: true });
+}
+
+// ─────────────────────────────────────────────────────────────
+// investments CRUD
+// ─────────────────────────────────────────────────────────────
+export async function createInvestment(userId, inv) {
+    const docRef = await addDoc(investmentsCol(userId), {
+        name: inv.name || '',
+        amount: Number(inv.amount || 0),
+        date: inv.date || new Date().toISOString().split('T')[0],
+        type: inv.type || 'Other',
+        createdAt: serverTimestamp(),
+    });
+    return { id: docRef.id, ...inv };
+}
+
+export async function updateInvestment(userId, id, inv) {
+    const ref = investmentRef(userId, id);
+    await setDoc(ref, {
+        name: inv.name,
+        amount: Number(inv.amount),
+        date: inv.date,
+        type: inv.type,
+        updatedAt: serverTimestamp(),
+    }, { merge: true });
+}
+
+export async function deleteInvestment(userId, id) {
+    const ref = investmentRef(userId, id);
+    await deleteDoc(ref);
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { S } from "../styles/shared.jsx";
 import { DEFAULT_CATS } from "../utils/constants";
+import CustomDropdown from "./CustomDropdown";
 
 export default function AddExpenseModal({ customCategories, onAdd, onClose, showToast }) {
     const cats = customCategories
@@ -58,20 +59,34 @@ export default function AddExpenseModal({ customCategories, onAdd, onClose, show
                 <label style={S.label}>Date</label>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...S.input, marginBottom: 20 }} />
 
-                <label style={S.label}>Main Category</label>
-                <select value={cat} onChange={e => { setCat(e.target.value); const newSubs = cats[e.target.value]?.subs || []; setSub(newSubs[0] || ""); setAddingNew(false); }} style={{ ...S.select, marginBottom: 20 }}>
-                    {catKeys.map(c => (
-                        <option key={c} value={c}>{cats[c]?.icon} {c}</option>
-                    ))}
-                </select>
+                <div style={{ marginBottom: 20 }}>
+                    <CustomDropdown
+                        value={cat}
+                        options={catKeys.map(c => ({
+                            value: c,
+                            label: c,
+                            icon: cats[c]?.icon || null
+                        }))}
+                        onChange={val => {
+                            setCat(val);
+                            const newSubs = cats[val]?.subs || [];
+                            setSub(newSubs[0] || "");
+                            setAddingNew(false);
+                        }}
+                    />
+                </div>
 
                 <label style={S.label}>Sub-Category</label>
                 {!addingNew ? (
-                    <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-                        <select value={sub} onChange={e => setSub(e.target.value)} style={{ ...S.select, flex: 1 }}>
-                            {subs.map(s => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                        <button onClick={() => setAddingNew(true)} style={{ ...S.btn, background: "rgba(249,115,22,0.15)", color: "#f97316", border: "1px solid rgba(249,115,22,0.25)", padding: "10px 14px", fontSize: 13 }}>+ New</button>
+                    <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "center" }}>
+                        <div style={{ flex: 1 }}>
+                            <CustomDropdown
+                                value={sub}
+                                options={subs}
+                                onChange={val => setSub(val)}
+                            />
+                        </div>
+                        <button onClick={() => setAddingNew(true)} style={{ ...S.btn, background: "rgba(249,115,22,0.15)", color: "#f97316", border: "1px solid rgba(249,115,22,0.25)", padding: "10px 14px", fontSize: 13, height: 42, display: "flex", alignItems: "center" }}>+ New</button>
                     </div>
                 ) : (
                     <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>

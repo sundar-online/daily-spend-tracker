@@ -4,6 +4,7 @@ import AuthScreen from "./pages/AuthScreen";
 import BudgetSetup from "./pages/BudgetSetup";
 import Dashboard from "./pages/Dashboard";
 import { S, FontLink } from "./styles/shared.jsx";
+import { LuCircleCheck, LuTriangleAlert, LuCircleX, LuInfo, LuCircleHelp } from "react-icons/lu";
 
 export default function App() {
   const {
@@ -13,7 +14,10 @@ export default function App() {
     ensureRecurringForMonth, saveRecurringRule, removeRecurringRule,
     saveSavingsGoal, contributeToGoal, removeSavingsGoal,
     toasts, showToast, removeToast, confirmDialog, askConfirm, closeConfirm,
-    ensureMonthInitializedAction
+    ensureMonthInitializedAction,
+    addIncomeEntry, deleteIncomeEntry,
+    saveInvestment, deleteInvestment,
+    saveAccountBalances, saveMoneyDistribution,
   } = useExpenseManager();
 
   // Show loading spinner while checking session
@@ -31,7 +35,7 @@ export default function App() {
   let activeView = null;
 
   if (screen === "auth") {
-    activeView = <AuthScreen onLogin={login} />;
+    activeView = <AuthScreen onLogin={login} showToast={showToast} />;
   } else if (screen === "setup") {
     activeView = (
       <BudgetSetup
@@ -65,6 +69,12 @@ export default function App() {
         onContributeToGoal={contributeToGoal}
         onDeleteSavingsGoal={removeSavingsGoal}
         onEnsureMonthInitialized={ensureMonthInitializedAction}
+        onAddIncomeEntry={addIncomeEntry}
+        onDeleteIncomeEntry={deleteIncomeEntry}
+        onSaveInvestment={saveInvestment}
+        onDeleteInvestment={deleteInvestment}
+        onSaveAccountBalances={saveAccountBalances}
+        onSaveMoneyDistribution={saveMoneyDistribution}
         showToast={showToast}
         askConfirm={askConfirm}
       />
@@ -80,11 +90,11 @@ export default function App() {
           {toasts.map(t => (
             <div key={t.id} className={`toast-card toast-${t.type}`}>
               <div className="toast-content">
-                <span className="toast-icon">
-                  {t.type === "success" && "✅"}
-                  {t.type === "error" && "❌"}
-                  {t.type === "warning" && "⚠️"}
-                  {t.type === "info" && "ℹ️"}
+                <span className="toast-icon" style={{ display: "inline-flex", alignItems: "center" }}>
+                  {t.type === "success" && <LuCircleCheck size={18} style={{ color: "var(--success)" }} />}
+                  {t.type === "error" && <LuCircleX size={18} style={{ color: "var(--danger)" }} />}
+                  {t.type === "warning" && <LuTriangleAlert size={18} style={{ color: "var(--warning)" }} />}
+                  {t.type === "info" && <LuInfo size={18} style={{ color: "var(--primary)" }} />}
                 </span>
                 <span className="toast-message">{t.message}</span>
               </div>
@@ -97,8 +107,10 @@ export default function App() {
       {confirmDialog && (
         <div className="confirm-overlay" onClick={closeConfirm}>
           <div className="confirm-card" onClick={e => e.stopPropagation()}>
-            <div className="confirm-title">
-              <span className="emoji-icon">{confirmDialog.isDestructive ? "⚠️" : "❓"}</span>
+            <div className="confirm-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="emoji-icon" style={{ display: "inline-flex", alignItems: "center", color: confirmDialog.isDestructive ? "var(--danger)" : "var(--primary)" }}>
+                {confirmDialog.isDestructive ? <LuTriangleAlert size={24} /> : <LuCircleHelp size={24} />}
+              </span>
               {confirmDialog.title}
             </div>
             <div className="confirm-body">{confirmDialog.message}</div>

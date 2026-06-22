@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MONTHS, CURRENT_MONTH, CURRENT_YEAR } from "../utils/constants";
 import { S, FontLink } from "../styles/shared.jsx";
 import { monthKey } from "../utils/storage";
+import CustomDropdown from "../components/CustomDropdown";
 
 export default function BudgetSetup({ allUserData, targetMonth, targetYear, onSave, onBack, showToast, askConfirm }) {
     const [month, setMonth] = useState(targetMonth ?? CURRENT_MONTH);
@@ -83,22 +84,24 @@ export default function BudgetSetup({ allUserData, targetMonth, targetYear, onSa
 
                 <div style={{ ...S.card, marginBottom: 16 }}>
                     <label style={S.label}>Select Month</label>
-                    <select value={month} onChange={e => {
-                        const newM = Number(e.target.value);
-                        setMonth(newM);
-                        const key = monthKey(newM, year);
-                        const monthData = allUserData?.months?.[key];
-                        const existingSources = monthData?.budget?.sources;
-                        setSources((existingSources && existingSources.length > 0)
-                            ? existingSources
-                            : [
-                                { name: "Parents", amount: "" },
-                                { name: "Earnings", amount: "" }
-                            ]
-                        );
-                    }} style={S.select}>
-                        {MONTHS.map((m, i) => <option key={i} value={i}>{m} {year}</option>)}
-                    </select>
+                    <CustomDropdown
+                        value={month}
+                        options={MONTHS.map((m, i) => ({ value: i, label: `${m} ${year}` }))}
+                        onChange={val => {
+                            const newM = Number(val);
+                            setMonth(newM);
+                            const key = monthKey(newM, year);
+                            const monthData = allUserData?.months?.[key];
+                            const existingSources = monthData?.budget?.sources;
+                            setSources((existingSources && existingSources.length > 0)
+                                ? existingSources
+                                : [
+                                    { name: "Parents", amount: "" },
+                                    { name: "Earnings", amount: "" }
+                                ]
+                            );
+                        }}
+                    />
                 </div>
 
                 <div style={{ ...S.card, marginBottom: 16 }}>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { S } from "../styles/shared.jsx";
+import CustomDropdown from "./CustomDropdown";
 
 const emptyForm = {
     id: null,
@@ -85,15 +86,21 @@ export default function RecurringManagerModal({ recurringRules, categories, onSa
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
                             <input placeholder="Name" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} style={S.input} />
                             <input type="number" placeholder="Amount" value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} style={S.input} />
-                            <select value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} style={S.select}>
-                                {Object.keys(categories || {}).map((name) => <option key={name} value={name}>{name}</option>)}
-                            </select>
+                            <CustomDropdown
+                                value={form.category}
+                                options={Object.keys(categories || {})}
+                                onChange={(val) => setForm((p) => ({ ...p, category: val }))}
+                            />
                             <input placeholder="Sub-category" value={form.subCategory} onChange={(e) => setForm((p) => ({ ...p, subCategory: e.target.value }))} style={S.input} />
-                            <select value={form.frequency} onChange={(e) => setForm((p) => ({ ...p, frequency: e.target.value }))} style={S.select}>
-                                <option value="daily">Daily</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="monthly">Monthly</option>
-                            </select>
+                            <CustomDropdown
+                                value={form.frequency}
+                                options={[
+                                    { value: "daily", label: "Daily" },
+                                    { value: "weekly", label: "Weekly" },
+                                    { value: "monthly", label: "Monthly" }
+                                ]}
+                                onChange={(val) => setForm((p) => ({ ...p, frequency: val }))}
+                            />
                             <input type="date" value={form.startDate} onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))} style={S.input} />
                         </div>
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
