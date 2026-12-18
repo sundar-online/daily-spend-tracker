@@ -2,17 +2,22 @@ import { useState } from "react";
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
 } from "firebase/auth";
 import { S, FontLink } from "../styles/shared.jsx";
 import { auth } from "../utils/firebaseClient";
-import { LuMail, LuLock, LuChrome, LuGithub, LuPlay } from "react-icons/lu";
+import { LuMail, LuLock, LuPlay } from "react-icons/lu";
 
 export default function AuthScreen({ onLogin, showToast }) {
     const [mode, setMode] = useState("login");
     const [f, setF] = useState({ email: "", password: "", confirm: "" });
     const [err, setErr] = useState("");
     const [loading, setLoading] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
+    const [rememberMe, setRememberMe] = useState(true);
+    const [resetSending, setResetSending] = useState(false);
 
     const submit = async (e) => {
         e.preventDefault();
@@ -21,6 +26,10 @@ export default function AuthScreen({ onLogin, showToast }) {
 
         setLoading(true);
         try {
+            await setPersistence(
+                auth,
+                rememberMe ? browserLocalPersistence : browserSessionPersistence
+            );
             if (mode === "signup") {
                 if (f.password !== f.confirm) {
                     setLoading(false);
@@ -55,13 +64,41 @@ export default function AuthScreen({ onLogin, showToast }) {
         setLoading(false);
     };
 
+    const handlePasswordReset = async (e) => {
+        e.preventDefault();
+        setErr("");
+        const email = f.email.trim();
+        if (!email) {
+            setErr("Enter your email address above to receive a password reset link.");
+            return;
+        }
+        setResetSending(true);
+        try {
+            await sendPasswordResetEmail(auth, email);
+            if (showToast) showToast("Password reset email sent! Check your inbox.", "success");
+        } catch (ex) {
+            const code = ex.code || "";
+            if (code === "auth/invalid-email") {
+                setErr("Please enter a valid email address.");
+            } else if (code === "auth/user-not-found") {
+                setErr("No account found with this email address.");
+            } else if (code === "auth/too-many-requests") {
+                setErr("Too many reset requests. Please try again later.");
+            } else {
+                setErr(ex.message || "Failed to send password reset email.");
+            }
+        } finally {
+            setResetSending(false);
+        }
+    };
+
     return (
         <div style={{ ...S.app, minHeight: "100vh", display: "flex" }}>
             <FontLink />
             <style>{`
                 .auth-container {
                     display: flex;
-                    width: 100vw;
+                    width: 100%;
                     height: 100vh;
                     overflow: hidden;
                 }
@@ -287,9 +324,14 @@ export default function AuthScreen({ onLogin, showToast }) {
                                         Remember me
                                     </label>
                                     {mode === "login" && (
-                                        <a href="#forgot" onClick={(e) => { e.preventDefault(); if (showToast) showToast("Password reset email sent!", "info"); }} style={{ fontSize: 13, color: "var(--primary)", textDecoration: "none", fontWeight: 600 }}>
-                                            Forgot password?
-                                        </a>
+                                        <button
+                                            type="button"
+                                            onClick={handlePasswordReset}
+                                            disabled={resetSending}
+                                            style={{ fontSize: 13, color: "var(--primary)", background: "none", border: "none", padding: 0, cursor: resetSending ? "wait" : "pointer", fontWeight: 600, fontFamily: "inherit" }}
+                                        >
+                                            {resetSending ? "Sending…" : "Forgot password?"}
+                                        </button>
                                     )}
                                 </div>
 
@@ -321,31 +363,6 @@ export default function AuthScreen({ onLogin, showToast }) {
                                     )}
                                 </button>
                             </form>
-
-                            {/* Divider */}
-                            <div style={{ display: "flex", alignItems: "center", margin: "24px 0" }}>
-                                <div style={{ flex: 1, height: 1, background: "var(--card-border)" }} />
-                                <span style={{ padding: "0 10px", fontSize: 11, color: "var(--text-tertiary)", fontWeight: 700, textTransform: "uppercase" }}>Or continue with</span>
-                                <div style={{ flex: 1, height: 1, background: "var(--card-border)" }} />
-                            </div>
-
-                            {/* Social Buttons */}
-                            <div style={{ display: "flex", gap: 12 }}>
-                                <button
-                                    type="button"
-                                    onClick={() => { if (showToast) showToast("Mock Google login success!", "success"); }}
-                                    className="auth-social-btn"
-                                >
-                                    <LuChrome size={16} /> Google
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { if (showToast) showToast("Mock Github login success!", "success"); }}
-                                    className="auth-social-btn"
-                                >
-                                    <LuGithub size={16} /> GitHub
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </div>

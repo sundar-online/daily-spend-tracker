@@ -9,15 +9,20 @@ import { LuCircleCheck, LuTriangleAlert, LuCircleX, LuInfo, LuCircleHelp } from 
 export default function App() {
   const {
     user, screen, setScreen, allUserData, currentBudget, loading,
-    login, logout, saveBudget, addExpense, deleteExpense,
-    saveCategories, saveNotes,
+    login, logout, saveBudget, addExpense, editTransaction, deleteExpense, deleteTransaction,
+    bulkImportTransactions, saveCategories, saveNotes,
     ensureRecurringForMonth, saveRecurringRule, removeRecurringRule,
     saveSavingsGoal, contributeToGoal, removeSavingsGoal,
     toasts, showToast, removeToast, confirmDialog, askConfirm, closeConfirm,
     ensureMonthInitializedAction,
     addIncomeEntry, deleteIncomeEntry,
-    saveInvestment, deleteInvestment,
-    saveAccountBalances, saveMoneyDistribution,
+    saveInvestment, updateInvestmentValuation, deleteInvestment,
+    saveInvestmentTransaction, deleteInvestmentTransaction,
+    saveAsset, deleteAsset, saveLiability, deleteLiability, recordLiabilityPayment,
+    saveAccountBalances, saveFinancialAccount, deleteFinancialAccount,
+    reconcileFinancialAccount, importLegacyAccounts, saveBudgetSettings,
+    saveMoneyDistribution,
+    clearAllData,
   } = useExpenseManager();
 
   // Show loading spinner while checking session
@@ -53,12 +58,17 @@ export default function App() {
     activeView = (
       <Dashboard
         username={user?.email || ""}
+        userId={user?.id || ""}
         allUserData={allUserData}
         currentBudget={currentBudget}
         onAddExpense={addExpense}
+        onEditTransaction={editTransaction}
         onDeleteExpense={deleteExpense}
+        onDeleteTransaction={deleteTransaction}
+        onBulkImportTransactions={bulkImportTransactions}
         onLogout={logout}
         onEditBudget={() => setScreen("setup")}
+        onSaveBudget={saveBudget}
         onSetupMonthBudget={() => setScreen("setup")}
         onSaveCategories={saveCategories}
         onSaveNotes={saveNotes}
@@ -72,9 +82,23 @@ export default function App() {
         onAddIncomeEntry={addIncomeEntry}
         onDeleteIncomeEntry={deleteIncomeEntry}
         onSaveInvestment={saveInvestment}
+        onUpdateInvestmentValuation={updateInvestmentValuation}
         onDeleteInvestment={deleteInvestment}
+        onSaveInvestmentTransaction={saveInvestmentTransaction}
+        onDeleteInvestmentTransaction={deleteInvestmentTransaction}
+        onSaveAsset={saveAsset}
+        onDeleteAsset={deleteAsset}
+        onSaveLiability={saveLiability}
+        onDeleteLiability={deleteLiability}
+        onRecordLiabilityPayment={recordLiabilityPayment}
         onSaveAccountBalances={saveAccountBalances}
+        onSaveFinancialAccount={saveFinancialAccount}
+        onDeleteFinancialAccount={deleteFinancialAccount}
+        onReconcileFinancialAccount={reconcileFinancialAccount}
+        onImportLegacyAccounts={importLegacyAccounts}
+        onSaveBudgetSettings={saveBudgetSettings}
         onSaveMoneyDistribution={saveMoneyDistribution}
+        onClearAllData={clearAllData}
         showToast={showToast}
         askConfirm={askConfirm}
       />
